@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ESP32 Smart Parking - Schematic</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0e17;overflow:hidden;font-family:'Consolas',monospace}
+#sch{width:100vw;height:100vh}
+.w{fill:none;stroke-linecap:round;stroke-linejoin:round}
+text{font-family:'Consolas',monospace}
+#ctrl{position:fixed;top:10px;right:10px;display:flex;gap:6px;z-index:10}
+#ctrl button{background:#16213e;border:1px solid #e94560;color:#e0e0e0;padding:5px 14px;border-radius:4px;cursor:pointer;font-size:12px}
+#ctrl button:hover{background:#e94560}
+#hdr{position:fixed;top:10px;left:10px;z-index:10}
+#hdr h1{color:#e94560;font-size:15px;letter-spacing:2px}
+#hdr p{color:#556677;font-size:11px}
+.leg{position:fixed;bottom:10px;left:10px;background:rgba(22,33,62,0.92);border:1px solid #1a2744;border-radius:6px;padding:10px 14px;z-index:10;font-size:11px;color:#8899aa}
+.leg h3{color:#e94560;margin-bottom:6px;font-size:12px}
+.lr{display:flex;align-items:center;gap:8px;margin:3px 0}
+.lc{width:28px;height:2px;border-radius:1px}
+</style>
+</head>
+<body>
+<div id="hdr"><h1>⚡ ESP32 SCHEMATIC</h1><p>Smart Parking & Safety System</p></div>
+<div id="ctrl">
+<button onclick="zi()">+ Zoom</button>
+<button onclick="zo()">− Zoom</button>
+<button onclick="rv()">↺ Reset</button>
+</div>
+<div class="leg">
+<h3>Wire Legend</h3>
+<div class="lr"><div class="lc" style="background:#e53935"></div>VCC 5V</div>
+<div class="lr"><div class="lc" style="background:#ff9800"></div>3.3V</div>
+<div class="lr"><div class="lc" style="background:#555"></div>GND</div>
+<div class="lr"><div class="lc" style="background:#4fc3f7"></div>Digital Signal</div>
+<div class="lr"><div class="lc" style="background:#66bb6a"></div>Analog Signal</div>
+<div class="lr"><div class="lc" style="background:#ab47bc"></div>SPI Bus</div>
+</div>
+<svg id="sch" viewBox="0 0 1920 1100">
+<defs>
+<pattern id="gd" width="20" height="20" patternUnits="userSpaceOnUse">
+<circle cx="10" cy="10" r="0.5" fill="#151a2e"/></pattern>
+</defs>
+<rect width="1920" height="1100" fill="#0a0e17"/>
+<rect width="1920" height="1100" fill="url(#gd)"/>
+</svg>
+<script>
+const S=document.getElementById('sch'),ns='http://www.w3.org/2000/svg';
+function a(p,t,at){const e=document.createElementNS(ns,t);for(const[k,v]of Object.entries(at||{}))e.setAttribute(k,v);p.appendChild(e);return e}
+function ln(x1,y1,x2,y2,c,w){a(S,'line',{x1,y1,x2,y2,stroke:c,'stroke-width':w||2})}
+function pl(pts,c,w){a(S,'polyline',{points:pts.map(p=>p.join(',')).join(' '),stroke:c,'stroke-width':w||2,fill:'none','stroke-linejoin':'round'})}
+function tx(x,y,t,sz,c,an,b){const e=a(S,'text',{x,y,fill:c||'#8899aa','font-size':sz||11,'text-anchor':an||'start','dominant-baseline':'middle','font-weight':b?'bold':'normal'});e.textContent=t}
+function rc(x,y,w,h,f,s,r){a(S,'circle',{cx:0,cy:0,r:0});a(S,'rect',{x,y,width:w,height:h,fill:f||'none',stroke:s||'none',rx:r||0,'stroke-width':1.5})}
+function dt(x,y,c){a(S,'circle',{cx:x,cy:y,r:3.5,fill:c,stroke:c})}
+function ci(x,y,r,f,s){a(S,'circle',{cx:x,cy:y,r,fill:f||'none',stroke:s||'#aaa','stroke-width':1.5})}
+
+// Resistor horizontal: from (x,y) length L
+function RH(x,y,L,lbl){
+const ld=L*0.2,bx=x+ld,bL=L-2*ld,s=bL/6,h=7;
+let d=`M${x},${y}L${bx},${y}`;
+for(let i=0;i<6;i++){d+=`L${bx+s*(i+.5)},${y+(i%2?h:-h)}L${bx+s*(i+1)},${y}`}
+d+=`L${x+L},${y}`;
+a(S,'path',{d,stroke:'#c0c0d0','stroke-width':1.5,fill:'none'});
+if(lbl)tx(x+L/2,y-14,lbl,9,'#9999bb','middle')
+}
+// Resistor vertical
+function RV(x,y,L,lbl){
+const ld=L*0.2,by=y+ld,bL=L-2*ld,s=bL/6,h=7;
+let d=`M${x},${y}L${x},${by}`;
+for(let i=0;i<6;i++){d+=`L${x+(i%2?h:-h)},${by+s*(i+.5)}L${x},${by+s*(i+1)}`}
+d+=`L${x},${y+L}`;
+a(S,'path',{d,stroke:'#c0c0d0','stroke-width':1.5,fill:'none'});
+if(lbl)tx(x+14,y+L/2,lbl,9,'#9999bb','start')
+}
+// LED symbol horizontal at (x,y), pointing right
+function LED(x,y,col){
+const w=12,h=8;
+a(S,'path',{d:`M${x},${y-h}L${x+w},${y}L${x},${y+h}Z`,fill:col,stroke:col,'stroke-width':1,opacity:0.85});
+ln(x+w,y-h-1,x+w,y+h+1,col,2);
+// emission arrows
+ln(x+4,y-h-3,x+8,y-h-8,col,1);ln(x+8,y-h-3,x+12,y-h-8,col,1)
+}
+// GND symbol
+function GND(x,y){
+ln(x,y,x,y+10,'#555',2);
+ln(x-9,y+10,x+9,y+10,'#555',2);
+ln(x-5,y+15,x+5,y+15,'#555',2);
+ln(x-2,y+20,x+2,y+20,'#555',2)
+}
+// VCC symbol
+function VCC(x,y,lbl,col){
+col=col||'#e53935';
+ln(x,y,x,y-16,col,2);
+a(S,'path',{d:`M${x-5},${y-11}L${x},${y-18}L${x+5},${y-11}`,fill:col,stroke:col,'stroke-width':1.5});
+tx(x,y-26,lbl||'5V',10,col,'middle',true)
+}
+// Module block
+function MOD(x,y,w,h,title,pins,hc,bc){
+rc(x,y,w,h,bc||'rgba(10,14,23,0.92)',hc||'#4fc3f7',5);
+a(S,'rect',{x,y,width:w,height:22,fill:hc||'#0f3460',stroke:'none',rx:5});
+// clip header bottom corners
+a(S,'rect',{x:x+1,y:y+15,width:w-2,height:8,fill:hc||'#0f3460',stroke:'none'});
+tx(x+w/2,y+12,title,11,'#fff','middle',true);
+pins.forEach((p,i)=>{
+const py=y+38+i*22;
+tx(x+8,py,p[0],10,'#8899aa');
+tx(x+w-8,py,p[1],10,p[2]||'#4fc3f7','end')
+})
+}
+
+// =========== POWER RAILS ===========
+// 5V rail
+ln(200,50,1700,50,'#e53935',3);
+tx(160,50,'5V',12,'#e53935','end',true);
+dt(200,50,'#e53935');dt(1700,50,'#e53935');
+// 3.3V rail
+ln(200,90,'1700',90,'#ff9800',3);
+tx(160,90,'3.3V',12,'#ff9800','end',true);
+dt(200,90,'#ff9800');dt(1700,90,'#ff9800');
+
+// =========== ESP32 ===========
+const EX=760,EY=160,EW=200,EH=720;
+rc(EX,EY,EW,EH,'#0d1117','#4fc3f7',6);
+a(S,'rect',{x:EX,y:EY,width:EW,height:30,fill:'#0f3460',stroke:'none',rx:6});
+a(S,'rect',{x:EX+1,y:EY+22,width:EW-2,height:10,fill:'#0f3460'});
+tx(EX+EW/2,EY+16,'ESP32 DevKit V1',13,'#4fc3f7','middle',true);
+
+// Notch
+a(S,'path',{d:`M${EX+EW/2-12},${EY}A12,12,0,0,1,${EX+EW/2+12},${EY}`,fill:'#0a0e17',stroke:'#4fc3f7','stroke-width':1.5});
+
+// Left pins
+const LP=[
+['GPIO36',220,'#66bb6a'],['GPIO25',300,'#4fc3f7'],['GPIO27',385,'#4fc3f7'],
+['GPIO39',465,'#66bb6a'],['GPIO26',545,'#4fc3f7'],['GPIO34',625,'#4fc3f7'],
+['GPIO35',705,'#4fc3f7'],['GPIO32',790,'#4fc3f7']
+];
+LP.forEach(p=>{
+ln(EX-30,p[1],EX,p[1],p[2],2);
+ci(EX-30,p[1],3,'#0a0e17',p[2]);
+tx(EX+6,p[1],p[0],10,p[2],'start')
+});
+
+// Right pins
+const RP=[
+['GPIO5',215,'#ab47bc'],['GPIO18',280,'#ab47bc'],['GPIO19',345,'#ab47bc'],
+['GPIO23',410,'#ab47bc'],['GPIO4',475,'#ab47bc'],
+['GPIO33',545,'#4fc3f7'],['GPIO14',620,'#4fc3f7'],['GPIO21',690,'#4fc3f7'],
+['GPIO16',755,'#4fc3f7'],['GPIO13',825,'#4fc3f7']
+];
+RP.forEach(p=>{
+ln(EX+EW,p[1],EX+EW+30,p[1],p[2],2);
+ci(EX+EW+30,p[1],3,'#0a0e17',p[2]);
+tx(EX+EW-6,p[1],p[0],10,p[2],'end')
+});
+
+// Top pins: VIN, 3V3, EN
+const TP=[['VIN',810],['3V3',860],['EN',920]];
+TP.forEach(p=>{
+ln(p[1],EY-30,p[1],EY,'#aaa',2);
+ci(p[1],EY-30,3,'#0a0e17','#aaa');
+tx(p[1],EY-38,p[0],10,'#aaa','middle')
+});
+// Bottom: GND
+ln(860,EY+EH,860,EY+EH+20,'#555',2);
+GND(860,EY+EH+20);
+
+// VIN to 5V rail
+pl([[810,EY-30],[810,50]],'#e53935',2);dt(810,50,'#e53935');
+// 3V3 to 3.3V rail
+pl([[860,EY-30],[860,90]],'#ff9800',2);dt(860,90,'#ff9800');
+// EN pull-up
+ln(920,EY-30,920,EY-60,'#ff9800',2);
+RV(920,EY-60-50,50,'10kΩ');
+ln(920,EY-60-50,920,90,'#ff9800',2);
+dt(920,90,'#ff9800');
+tx(940,EY-80,'EN Pull-up',8,'#667788');
+
+// ====== LEFT: SENSORS ======
+
+// MQ2 Gas Sensor
+MOD(80,180,220,130,'🔴 MQ2 Gas Sensor',[['VCC','5V','#e53935'],['GND','GND','#555'],['A0 (Analog)','→ GPIO36','#66bb6a'],['DO (Digital)','→ GPIO25','#4fc3f7']],'#bf360c','rgba(42,21,16,0.9)');
+// MQ2 VCC
+VCC(100,178,'5V','#e53935');
+// MQ2 GND
+GND(140,312);
+// MQ2 A0 wire with voltage divider
+ln(300,260,340,260,'#66bb6a',2);
+RH(340,260,80,'R1 10kΩ');
+dt(420,260,'#66bb6a');
+ln(420,260,EX-30,220,'#66bb6a',2);
+// Voltage divider R2 to GND
+RV(420,260,70,'R2 20kΩ');
+GND(420,332);
+tx(380,350,'Voltage Divider',8,'#ff9800','middle');
+tx(380,362,'5V→3.3V safe',8,'#ff9800','middle');
+// MQ2 DO wire
+pl([[300,282],[620,282],[620,300],[EX-30,300]],'#4fc3f7',2);
+
+// Flame Sensor
+MOD(80,380,200,100,'🔥 Flame Sensor',[['VCC','3.3V','#ff9800'],['GND','GND','#555'],['DO','→ GPIO27','#4fc3f7']],'#d84315','rgba(42,15,10,0.9)');
+VCC(100,378,'3.3V','#ff9800');
+GND(140,482);
+pl([[280,440],[600,440],[600,385],[EX-30,385]],'#4fc3f7',2);
+tx(500,378,'GPIO27',9,'#4fc3f7','middle');
+
+// Water Level Sensor
+MOD(80,500,200,100,'💧 Water Sensor',[['VCC','3.3V','#ff9800'],['GND','GND','#555'],['SIG (ADC)','→ GPIO39','#66bb6a']],'#0288d1','rgba(10,26,46,0.9)');
+VCC(100,498,'3.3V','#ff9800');
+GND(140,602);
+pl([[280,560],[580,560],[580,465],[EX-30,465]],'#66bb6a',2);
+tx(500,458,'GPIO39',9,'#66bb6a','middle');
+
+// LDR Light Sensor
+MOD(80,620,200,100,'☀️ LDR Module',[['VCC','3.3V','#ff9800'],['GND','GND','#555'],['DO','→ GPIO26','#4fc3f7']],'#f57f17','rgba(42,40,16,0.9)');
+VCC(100,618,'3.3V','#ff9800');
+GND(140,722);
+pl([[280,680],[560,680],[560,545],[EX-30,545]],'#4fc3f7',2);
+tx(500,538,'GPIO26',9,'#4fc3f7','middle');
+
+// IR Sensor 1
+MOD(80,740,200,90,'📡 IR Sensor 1',[['VCC','3.3V','#ff9800'],['GND','GND','#555'],['OUT','→ GPIO34','#4fc3f7']],'#00897b','rgba(10,42,40,0.9)');
+VCC(100,738,'3.3V','#ff9800');
+GND(140,832);
+pl([[280,798],[540,798],[540,625],[EX-30,625]],'#4fc3f7',2);
+tx(500,618,'GPIO34',9,'#4fc3f7','middle');
+
+// IR Sensor 2
+MOD(80,850,200,90,'📡 IR Sensor 2',[['VCC','3.3V','#ff9800'],['GND','GND','#555'],['OUT','→ GPIO35','#4fc3f7']],'#00897b','rgba(10,42,40,0.9)');
+VCC(100,848,'3.3V','#ff9800');
+GND(140,942);
+pl([[280,908],[520,908],[520,705],[EX-30,705]],'#4fc3f7',2);
+tx(500,698,'GPIO35',9,'#4fc3f7','middle');
+
+// Push Button
+MOD(80,960,200,90,'🔘 Push Button',[['PIN','→ GPIO32','#4fc3f7'],['GND','GND','#555']],'#546e7a','rgba(26,32,40,0.9)');
+GND(140,1052);
+tx(82,1060,'INPUT_PULLUP',8,'#78909c');
+pl([[280,998],[500,998],[500,790],[EX-30,790]],'#4fc3f7',2);
+tx(480,783,'GPIO32',9,'#4fc3f7','middle');
+
+// ====== RIGHT TOP: RFID ======
+MOD(1200,170,240,290,'📱 RFID RC522 (SPI)',[
+['VCC','3.3V','#ff9800'],['GND','GND','#555'],
+['SDA (SS)','← GPIO5','#ce93d8'],['SCK','← GPIO18','#ce93d8'],
+['MOSI','← GPIO23','#ce93d8'],['MISO','← GPIO19','#ce93d8'],
+['RST','← GPIO4','#ce93d8']
+],'#7b1fa2','rgba(26,10,46,0.92)');
+VCC(1220,168,'3.3V','#ff9800');
+GND(1260,462);
+
+// SPI bus lines from ESP32 right pins to RFID
+const spiPins=[[215,248],[280,270],[345,314],[410,292],[475,336]];
+const spiLabels=['SDA','SCK','MOSI','MISO','RST'];
+spiPins.forEach((p,i)=>{
+const ey=p[0], ry=p[1];
+const busX=1060+i*16;
+pl([[EX+EW+30,ey],[busX,ey],[busX,ry],[1200,ry]],'#ab47bc',2);
+tx(busX+4,Math.min(ey,ry)-8,spiLabels[i],8,'#ce93d8','start');
+});
+// SPI bus bracket
+rc(1058,200,95,290,'none','#ab47bc');
+tx(1105,196,'SPI BUS',9,'#ce93d8','middle',true);
+
+// ====== RIGHT: OUTPUTS ======
+
+// Servo Motor
+MOD(1250,520,220,100,'⚙️ Servo SG90',[['VCC','5V','#e53935'],['GND','GND','#555'],['SIG (PWM)','← GPIO33','#4fc3f7']],'#2e7d32','rgba(10,42,16,0.9)');
+VCC(1270,518,'5V','#e53935');
+GND(1310,622);
+pl([[EX+EW+30,545],[1100,545],[1100,578],[1250,578]],'#4fc3f7',2);
+tx(1110,538,'GPIO33',9,'#4fc3f7');
+tx(1252,630,'0°=Closed | 90°=Open',8,'#66bb6a');
+
+// LED Red + Resistor
+ln(EX+EW+30,620,1100,620,'#4fc3f7',2);
+RH(1100,620,70,'220Ω');
+LED(1180,620,'#ef5350');
+ln(1194,620,1240,620,'#ef5350',2);
+GND(1240,620);
+tx(1080,608,'GPIO14',9,'#4fc3f7','end');
+tx(1200,646,'Red LED',9,'#ef5350','middle');
+tx(1200,658,'(Warning)',8,'#aa5555','middle');
+
+// LED Yellow + Resistor
+ln(EX+EW+30,690,1100,690,'#4fc3f7',2);
+RH(1100,690,70,'220Ω');
+LED(1180,690,'#fdd835');
+ln(1194,690,1240,690,'#fdd835',2);
+GND(1240,690);
+tx(1080,678,'GPIO21',9,'#4fc3f7','end');
+tx(1200,716,'Yellow LED',9,'#fdd835','middle');
+tx(1200,728,'(Night)',8,'#aa9933','middle');
+
+// LED Green + Resistor
+ln(EX+EW+30,755,1100,755,'#4fc3f7',2);
+RH(1100,755,70,'220Ω');
+LED(1180,755,'#66bb6a');
+ln(1194,755,1240,755,'#66bb6a',2);
+GND(1240,755);
+tx(1080,743,'GPIO16',9,'#4fc3f7','end');
+tx(1200,781,'Green LED',9,'#66bb6a','middle');
+tx(1200,793,'(Gate Open)',8,'#559955','middle');
+
+// Buzzer
+ln(EX+EW+30,825,1100,825,'#4fc3f7',2);
+// buzzer symbol
+ci(1140,825,18,'rgba(30,20,5,0.8)','#ffa726');
+a(S,'path',{d:'M1128,812 L1128,838 L1140,838 A18,18,0,0,0,1140,812 Z',fill:'none',stroke:'#ffa726','stroke-width':1.5});
+tx(1140,825,'🔊',12,'#ffa726','middle');
+ln(1160,825,1200,825,'#555',2);
+GND(1200,825);
+tx(1080,813,'GPIO13',9,'#4fc3f7','end');
+tx(1140,852,'Buzzer',9,'#ffa726','middle');
+tx(1140,864,'(Alert)',8,'#aa7733','middle');
+
+// ====== TITLE BLOCK ======
+rc(1500,980,400,100,'rgba(13,17,23,0.95)','#1a2744',6);
+tx(1700,1005,'ESP32 SMART PARKING SYSTEM',12,'#e94560','middle',true);
+tx(1700,1025,'Schematic Diagram v2.0',10,'#556677','middle');
+tx(1700,1045,'Components: 15 | Signals: 18',10,'#445566','middle');
+tx(1700,1065,'All GPIO verified from codeESP.ino',9,'#334455','middle');
+
+// ====== ZOOM/PAN ======
+let sc=1,tx2=0,ty2=0,dr=false,sx,sy;
+const sv=document.getElementById('sch');
+function up(){sv.setAttribute('viewBox',`${-tx2/sc} ${-ty2/sc} ${1920/sc} ${1100/sc}`)}
+function zi(){sc=Math.min(3,sc*1.15);up()}
+function zo(){sc=Math.max(0.3,sc/1.15);up()}
+function rv(){sc=1;tx2=0;ty2=0;up()}
+sv.addEventListener('mousedown',e=>{dr=true;sx=e.clientX-tx2;sy=e.clientY-ty2;sv.style.cursor='grabbing'});
+window.addEventListener('mousemove',e=>{if(!dr)return;tx2=e.clientX-sx;ty2=e.clientY-sy;up()});
+window.addEventListener('mouseup',()=>{dr=false;sv.style.cursor='grab'});
+sv.addEventListener('wheel',e=>{e.preventDefault();e.deltaY>0?zo():zi()},{passive:false});
+sv.style.cursor='grab';
+</script>
+</body>
+</html>

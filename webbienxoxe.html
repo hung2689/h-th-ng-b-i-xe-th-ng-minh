@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Quản lý Bãi đậu xe thông minh</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 36px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .header h1 i {
+            color: #667eea;
+        }
+
+        /* Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .card-header h2 {
+            font-size: 24px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header h2 i {
+            color: #667eea;
+        }
+
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 50px;
+            font-size: 14px;
+        }
+
+        /* Sensor Grid */
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .sensor-item {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .sensor-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .sensor-label {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .sensor-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .sensor-value.warning {
+            color: #f44336;
+        }
+
+        .sensor-value.safe {
+            color: #4CAF50;
+        }
+
+        /* Parking Slots */
+        .parking-slots {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .slot {
+            flex: 1;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .slot.occupied {
+            background: linear-gradient(135deg, #f44336, #ff7961);
+        }
+
+        .slot.empty {
+            background: linear-gradient(135deg, #4CAF50, #81c784);
+        }
+
+        .slot-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .slot-number {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .slot-status {
+            font-size: 16px;
+        }
+
+        /* Table */
+        .table-responsive {
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-badge.in {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .status-badge.out {
+            background: #f44336;
+            color: white;
+        }
+
+        .status-badge.waiting {
+            background: #ff9800;
+            color: white;
+        }
+
+        /* Logs */
+        .logs-container {
+            max-height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            font-size: 14px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .log-item.rfid {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+        }
+
+        .log-item.plate {
+            background: #e8f5e8;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .log-item.gate {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+        }
+
+        .log-item.warning {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+
+        .log-time {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .log-message {
+            font-weight: 500;
+        }
+
+        .log-uid {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        /* Control Buttons */
+        .control-panel {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f44336, #ff7961);
+            color: white;
+            box-shadow: 0 5px 20px rgba(244, 67, 54, 0.4);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(244, 67, 54, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Search Bar */
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #f0f0f0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .sensor-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .parking-slots {
+                flex-direction: column;
+            }
+            
+            .control-panel {
+                flex-direction: column;
+            }
+        }
+
+        /* Time indicator styles */
+        .log-time-highlight {
+            color: #2196F3;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <i>🚗</i> Hệ thống Quản lý Bãi đậu xe thông minh <i>🏢</i>
+            </h1>
+            <p>Giám sát và điều khiển bãi đậu xe</p>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+<!-- Cảm biến Card -->
+<div class="card">
+    <div class="card-header">
+        <h2><i>📊</i> Trạng thái cảm biến</h2>
+        <span class="badge">Real-time</span>
+    </div>
+    
+    <div class="sensor-grid">
+        <div class="sensor-item">
+            <div class="sensor-icon">🔥</div>
+            <div class="sensor-label">Cảm biến lửa</div>
+            <div class="sensor-value safe" id="flame-status">Bình thường</div>
+        </div>
+        
+        <div class="sensor-item">
+            <div class="sensor-icon">💨</div>
+            <div class="sensor-label">Cảm biến gas</div>
+            <div class="sensor-value safe" id="gas-status">Bình thường</div>
+        </div>
+        
+        <div class="sensor-item">
+            <div class="sensor-icon">☀️</div>
+            <div class="sensor-label">Ánh sáng</div>
+            <div class="sensor-value" id="light-status">Sáng</div>
+        </div>
+        
+        <!-- THÊM CẢM BIẾN MỰC NƯỚC VÀO ĐÂY -->
+        <div class="sensor-item" style="grid-column: span 2;">
+            <div class="sensor-icon">💧</div>
+            <div class="sensor-label">Cảm biến mực nước</div>
+            <div class="sensor-value" id="water-percentage">0%</div>
+            <div style="margin-top: 10px; background: #f0f0f0; border-radius: 10px; height: 20px; overflow: hidden;">
+                <div id="water-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #2196F3, #64B5F6); transition: width 0.3s ease;"></div>
+            </div>
+            <div style="margin-top: 5px; font-size: 12px;" id="water-status">Khô</div>
+            <div style="font-size: 12px; color: #666;" id="water-raw">Raw: 0</div>
+        </div>
+    </div>
+</div>
+            <!-- Bãi đỗ xe Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i>🅿️</i> Bãi đỗ xe</h2>
+                    <span class="badge" id="parking-time">Đang cập nhật...</span>
+                </div>
+
+                <div class="parking-slots">
+                    <div class="slot empty" id="slot1">
+                        <div class="slot-icon">🚗</div>
+                        <div class="slot-number">Vị trí 1</div>
+                        <div class="slot-status">Trống</div>
+                    </div>
+                    <div class="slot empty" id="slot2">
+                        <div class="slot-icon">🚗</div>
+                        <div class="slot-number">Vị trí 2</div>
+                        <div class="slot-status">Trống</div>
+                    </div>
+                </div>
+
+                <div class="search-box">
+                    <input type="text" id="searchUid" placeholder="🔍 Tìm theo UID...">
+                    <input type="text" id="searchPlate" placeholder="🔍 Tìm theo biển số...">
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>UID</th>
+                                <th>Biển số</th>
+                                <th>Thời gian vào</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="parkingTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs và Điều khiển -->
+        <div class="dashboard-grid">
+            <!-- Lịch sử hoạt động -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i>📝</i> Lịch sử hoạt động</h2>
+                    <span class="badge">50 log gần nhất</span>
+                </div>
+
+                <div class="logs-container" id="logContainer"></div>
+
+                <div style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button class="btn btn-danger" id="clearLogsBtn">
+                        <i>🗑️</i> Xóa toàn bộ log
+                    </button>
+                    <button class="btn btn-primary" id="refreshLogsBtn">
+                        <i>🔄</i> Làm mới
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thông tin thời gian thực -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i>⏰</i> Thời gian thực</h2>
+                    <span class="badge">Live</span>
+                </div>
+                
+                <div style="margin-top: 30px; padding-top: 20px;">
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div>
+                            <div class="sensor-label">Thời gian hệ thống</div>
+                            <div class="sensor-value" id="system-time"></div>
+                        </div>
+                        <div>
+                            <div class="sensor-label">Lần cập nhật cuối</div>
+                            <div class="sensor-value" id="last-update"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
+// 🔥 IMPORT FULL
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import { 
+    getDatabase, ref, onValue, query, limitToLast, 
+    onChildAdded, remove, set 
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// 🔥 CONFIG (ĐÃ FIX)
+const firebaseConfig = {
+  apiKey: "AIzaSyBwjHol21xFk2cM-kpcaT2mk1Cy62Ys1mw",
+  authDomain: "biensoxe-86764.firebaseapp.com",
+  databaseURL: "https://biensoxe-86764-default-rtdb.firebaseio.com",
+  projectId: "biensoxe-86764",
+  storageBucket: "biensoxe-86764.appspot.com", // ✅ FIX
+  messagingSenderId: "1026642388867",
+  appId: "1:1026642388867:web:1a352bbab21d00802c78b6",
+  measurementId: "G-HRY31DC280"
+};
+
+// 🔥 INIT
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+const db = getDatabase(app);
+
+console.log("🔥 Firebase connected!");
+
+        // DOM Elements
+        const tableBody = document.querySelector("#parkingTable");
+        const logContainer = document.getElementById("logContainer");
+        const searchUid = document.getElementById("searchUid");
+        const searchPlate = document.getElementById("searchPlate");
+        const systemTimeEl = document.getElementById("system-time");
+        const lastUpdateEl = document.getElementById("last-update");
+        const parkingTimeEl = document.getElementById("parking-time");
+
+        // Sensor elements
+        const flameStatus = document.getElementById("flame-status");
+        const gasStatus = document.getElementById("gas-status");
+        const lightStatus = document.getElementById("light-status");
+        
+        // Slot elements
+        const slot1 = document.getElementById("slot1");
+        const slot2 = document.getElementById("slot2");
+
+        // ==================== UPDATE TIME ====================
+        function updateTime() {
+            const now = new Date();
+            systemTimeEl.textContent = now.toLocaleString('vi-VN');
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // ==================== PARKING DATA ====================
+        function updateParkingTable(data) {
+            if (!data) {
+                tableBody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Không có dữ liệu</td></tr>';
+                return;
+            }
+
+            let html = '';
+            let carCount = 0;
+            const searchUidValue = searchUid.value.toLowerCase();
+            const searchPlateValue = searchPlate.value.toLowerCase();
+
+            for (let uid in data) {
+                const entry = data[uid];
+                if (!entry.date_out) { // Xe đang trong bãi
+                    const plate = entry.number_plate || "Đang chờ...";
+                    const dateIn = entry.date_in || "Đang cập nhật...";
+                    const status = entry.status === 0 ? "Đang đỗ" : "Đã ra";
+                    
+                    // Filter search
+                    const matchUid = !searchUidValue || uid.toLowerCase().includes(searchUidValue);
+                    const matchPlate = !searchPlateValue || plate.toLowerCase().includes(searchPlateValue);
+                    
+                    if (matchUid && matchPlate) {
+                        html += `<tr>
+                            <td>${uid}</td>
+                            <td>${plate}</td>
+                            <td>${dateIn}</td>
+                            <td><span class="status-badge in">${status}</span></td>
+                        </tr>`;
+                        carCount++;
+                    }
+                }
+            }
+
+            if (html === '') {
+                html = '<tr><td colspan="4" style="text-align: center;">Không tìm thấy xe nào</td></tr>';
+            }
+
+            tableBody.innerHTML = html;
+        }
+
+        // Listen to parking data
+        const parkingRef = ref(db, "ParkingSystem/RFID");
+        onValue(parkingRef, (snapshot) => {
+            updateParkingTable(snapshot.val() || {});
+            lastUpdateEl.textContent = new Date().toLocaleString('vi-VN');
+            parkingTimeEl.textContent = new Date().toLocaleTimeString('vi-VN');
+        });
+
+        // Search listeners
+        searchUid.addEventListener("input", () => {
+            onValue(parkingRef, (s) => updateParkingTable(s.val() || {}));
+        });
+        
+        searchPlate.addEventListener("input", () => {
+            onValue(parkingRef, (s) => updateParkingTable(s.val() || {}));
+        });
+
+        // ==================== SENSOR DATA ====================
+        // Listen to parking status (IR sensors)
+        const parkingStatusRef = ref(db, "Parking/status");
+        onValue(parkingStatusRef, (snapshot) => {
+            const data = snapshot.val() || {};
+            
+            // Update slot 1
+            if (data.slot1 === "occupied") {
+                slot1.className = "slot occupied";
+                slot1.querySelector('.slot-status').textContent = "Có xe";
+            } else {
+                slot1.className = "slot empty";
+                slot1.querySelector('.slot-status').textContent = "Trống";
+            }
+            
+            // Update slot 2
+            if (data.slot2 === "occupied") {
+                slot2.className = "slot occupied";
+                slot2.querySelector('.slot-status').textContent = "Có xe";
+            } else {
+                slot2.className = "slot empty";
+                slot2.querySelector('.slot-status').textContent = "Trống";
+            }
+        });
+
+        // ==================== WARNINGS ====================
+        // Listen to warnings
+        const warningsRef = ref(db, "Warnings");
+        onValue(warningsRef, (snapshot) => {
+            const data = snapshot.val() || {};// ==================== WATER SENSOR ====================
+// Lắng nghe dữ liệu cảm biến nước
+const waterSensorRef = ref(db, "WaterSensor");
+onValue(waterSensorRef, (snapshot) => {
+    const data = snapshot.val() || {};
+    
+    // Cập nhật phần trăm
+    const percentage = data.percentage || 0;
+    const level = data.level || 0;
+    const status = data.status || "dry";
+    
+    // Cập nhật text
+    document.getElementById("water-percentage").textContent = percentage + "%";
+    document.getElementById("water-raw").textContent = `Raw: ${level}`;
+    
+    // Cập nhật thanh progress
+    const waterBar = document.getElementById("water-bar");
+    waterBar.style.width = percentage + "%";
+    
+    // Đổi màu theo mức nước
+    if (percentage > 80) {
+        waterBar.style.background = "linear-gradient(90deg, #f44336, #ff7961)";
+        document.getElementById("water-status").textContent = "⚠️ Cảnh báo: Mực nước quá cao!";
+        document.getElementById("water-status").style.color = "#f44336";
+    } else if (percentage > 60) {
+        waterBar.style.background = "linear-gradient(90deg, #ff9800, #ffb74d)";
+        document.getElementById("water-status").textContent = "Mực nước cao";
+        document.getElementById("water-status").style.color = "#ff9800";
+    } else if (percentage > 40) {
+        waterBar.style.background = "linear-gradient(90deg, #2196F3, #64B5F6)";
+        document.getElementById("water-status").textContent = "Mực nước bình thường";
+        document.getElementById("water-status").style.color = "#2196F3";
+    } else if (percentage > 20) {
+        waterBar.style.background = "linear-gradient(90deg, #4CAF50, #81c784)";
+        document.getElementById("water-status").textContent = "Mực nước thấp";
+        document.getElementById("water-status").style.color = "#4CAF50";
+    } else if (percentage > 0) {
+        waterBar.style.background = "linear-gradient(90deg, #ff9800, #ffb74d)";
+        document.getElementById("water-status").textContent = "⚠️ Cảnh báo: Mực nước rất thấp!";
+        document.getElementById("water-status").style.color = "#ff9800";
+    } else {
+        waterBar.style.background = "linear-gradient(90deg, #9e9e9e, #bdbdbd)";
+        document.getElementById("water-status").textContent = "Khô (không có nước)";
+        document.getElementById("water-status").style.color = "#9e9e9e";
+    }
+    
+    // Thêm log nếu phát hiện mực nước bất thường
+    const timestamp = data.timestamp || new Date().toLocaleString('vi-VN');
+    if (percentage > 80) {
+        addWaterAlertToLog(`⚠️ CẢNH BÁO: Mực nước cao (${percentage}%)`, timestamp);
+    } else if (percentage < 20 && percentage > 0) {
+        addWaterAlertToLog(`⚠️ CẢNH BÁO: Mực nước thấp (${percentage}%)`, timestamp);
+    }
+});
+
+// Hàm thêm cảnh báo nước vào log (nếu chưa có)
+function addWaterAlertToLog(message, timestamp) {
+    // Kiểm tra xem đã có cảnh báo tương tự trong 5 phút gần đây chưa
+    const logs = document.querySelectorAll('.log-item.warning');
+    const now = Date.now();
+    let shouldAdd = true;
+    
+    logs.forEach(log => {
+        const logMessage = log.querySelector('.log-message')?.textContent || '';
+        if (logMessage.includes('Mực nước') && logMessage.includes(message.split('(')[1])) {
+            const logTime = log.querySelector('.log-time')?.textContent || '';
+            if (logTime.includes(timestamp.split(' ')[1])) {
+                shouldAdd = false;
+            }
+        }
+    });
+    
+    if (shouldAdd && typeof addLogToUI === 'function') {
+        addLogToUI({
+            uid: "WATER",
+            message: message,
+            timestamp: timestamp
+        }, 'water-' + Date.now());
+    }
+}
+            
+            // Update sensor status based on warnings
+            if (data.flame === true) {
+                flameStatus.textContent = "🔥 CÓ LỬA!";
+                flameStatus.className = "sensor-value warning";
+            } else {
+                flameStatus.textContent = "Bình thường";
+                flameStatus.className = "sensor-value safe";
+            }
+            
+            if (data.gas === true) {
+                gasStatus.textContent = "⚠️ RÒ RỈ GAS!";
+                gasStatus.className = "sensor-value warning";
+            } else {
+                gasStatus.textContent = "Bình thường";
+                gasStatus.className = "sensor-value safe";
+            }
+            
+            // Update light sensor
+            if (data.light === true) {
+                lightStatus.textContent = "Tối";
+            } else {
+                lightStatus.textContent = "Sáng";
+            }
+        });
+
+        // ==================== LOGS ====================
+        // Hàm parse thời gian từ log
+        function parseLogTime(timestamp) {
+            if (!timestamp) return 0;
+            
+            if (typeof timestamp === 'number') {
+                return timestamp;
+            }
+            
+            if (typeof timestamp === 'string') {
+                try {
+                    let match = timestamp.match(/(\d{2}):(\d{2}):(\d{2})\s+(\d{2})\/(\d{2})\/(\d{4})/);
+                    if (match) {
+                        const [_, hour, minute, second, day, month, year] = match;
+                        return new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}`).getTime();
+                    }
+                    
+                    match = timestamp.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+                    if (match) {
+                        const [_, year, month, day, hour, minute, second] = match;
+                        return new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}`).getTime();
+                    }
+                } catch (e) {
+                    console.warn('Không thể parse thời gian:', timestamp);
+                }
+            }
+            
+            return 0;
+        }
+
+        // Hàm format thời gian hiển thị
+        function formatLogTime(timestamp) {
+            if (!timestamp) return "Không rõ";
+            
+            if (typeof timestamp === 'number') {
+                const date = new Date(timestamp);
+                return date.toLocaleString('vi-VN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+            
+            return timestamp;
+        }
+
+        // Thêm log vào UI (luôn thêm lên đầu)
+        function addLogToUI(log, key) {
+            const logItem = document.createElement("div");
+            logItem.className = "log-item";
+            logItem.dataset.key = key;
+            
+            const timeValue = parseLogTime(log.timestamp);
+            if (timeValue > 0) {
+                logItem.dataset.timestamp = timeValue;
+            }
+            
+            let type = "rfid";
+            if (log.message && (log.message.includes("biển số") || log.message.includes("OCR") || log.message.includes("chụp ảnh"))) {
+                type = "plate";
+            } else if (log.message && (log.message.includes("cổng") || log.message.includes("mở") || log.message.includes("đóng"))) {
+                type = "gate";
+            } else if (log.message && (log.message.includes("CẢNH BÁO") || log.message.includes("lỗi") || log.message.includes("KHÔNG") || log.message.includes("❌"))) {
+                type = "warning";
+            }
+            
+            logItem.classList.add(type);
+            
+            let timeStr = formatLogTime(log.timestamp);
+            
+            let uid = log.uid || "SYSTEM";
+            let uidDisplay = uid;
+            if (uid === "unknown" || uid === "SYSTEM") {
+                uidDisplay = `<span style="color: #999;">${uid}</span>`;
+            } else {
+                uidDisplay = `<span class="log-uid">${uid}</span>`;
+            }
+            
+            logItem.innerHTML = `
+                <div class="log-time">🕐 <span class="log-time-highlight">${timeStr}</span></div>
+                <div class="log-message">
+                    ${uidDisplay}: ${log.message || ""}
+                </div>
+            `;
+            
+            // THÊM VÀO CUỐI DANH SÁCH - log mới nhất sẽ ở dưới cùng
+            logContainer.appendChild(logItem);
+            
+            // Cuộn xuống để xem log mới nhất
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            // Giữ chỉ 50 log gần nhất
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.firstChild);
+            }
+        }
+
+        // Lắng nghe log mới từ Firebase
+        const logsRef = query(ref(db, "Logs"), limitToLast(50));
+        
+        onChildAdded(logsRef, (snapshot) => {
+            addLogToUI(snapshot.val(), snapshot.key);
+        });
+
+        onValue(logsRef, (snapshot) => {
+            // Xóa hết log cũ
+            logContainer.innerHTML = '';
+            
+            const logs = snapshot.val();
+            if (logs) {
+                // Chuyển object thành array
+                const logsArray = Object.entries(logs);
+                
+                // Thêm timestamp parsed vào mỗi log để sắp xếp
+                const logsWithTime = logsArray.map(([key, value]) => {
+                    return {
+                        key,
+                        ...value,
+                        parsedTime: parseLogTime(value.timestamp)
+                    };
+                });
+                
+                // Sắp xếp theo thời gian TĂNG DẦN (cũ nhất lên đầu, mới nhất xuống cuối)
+                logsWithTime.sort((a, b) => {
+                    if (a.parsedTime && b.parsedTime) {
+                        return a.parsedTime - b.parsedTime;
+                    }
+                    return 0;
+                });
+                
+                // Thêm vào UI theo thứ tự đã sắp xếp
+                logsWithTime.forEach(item => {
+                    const { key, parsedTime, ...logData } = item;
+                    addLogToUI(logData, key);
+                });
+            }
+        });
+
+        // Xóa logs
+        document.getElementById("clearLogsBtn").addEventListener("click", async () => {
+            if (confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử?")) {
+                await remove(ref(db, "Logs"));
+                logContainer.innerHTML = '';
+                alert("Đã xóa toàn bộ lịch sử!");
+            }
+        });
+
+        // Làm mới logs
+        document.getElementById("refreshLogsBtn").addEventListener("click", () => {
+            onValue(logsRef, (snapshot) => {
+                logContainer.innerHTML = '';
+                const logs = snapshot.val();
+                if (logs) {
+                    const logsArray = Object.entries(logs);
+                    const logsWithTime = logsArray.map(([key, value]) => {
+                        return {
+                            key,
+                            ...value,
+                            parsedTime: parseLogTime(value.timestamp)
+                        };
+                    });
+                    
+                    logsWithTime.sort((a, b) => {
+                        if (a.parsedTime && b.parsedTime) {
+                            return a.parsedTime - b.parsedTime;
+                        }
+                        return 0;
+                    });
+                    
+                    logsWithTime.forEach(item => {
+                        const { key, parsedTime, ...logData } = item;
+                        addLogToUI(logData, key);
+                    });
+                }
+            });
+        });
+
+        // ==================== INITIAL LOAD ====================
+        console.log("✅ Web interface initialized successfully!");
+        
+        set(ref(db, "System/Web/last_active"), Date.now());
+    </script>
+</body>
+</html>
